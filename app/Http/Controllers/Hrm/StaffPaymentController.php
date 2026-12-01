@@ -166,6 +166,10 @@ class StaffPaymentController extends Controller
             'remarks'           => 'nullable|string',
         ]);
 
+        if($request->advance_deduction == 0){
+                    return redirect()->back()->withErrors('Ops! Payment Amount is 0 !');
+                }
+
           $staff = Staff::find($request->employee_id);
             if ($staff) {
 
@@ -177,7 +181,34 @@ class StaffPaymentController extends Controller
                     'deducted'       => $paid,
                     'total_salary'   => $paid + $request->payment_amount,
                     'pending_amount' => $request->payment_amount,
+                    'loan'   => $staff->loan - $request->advance_deduction,
                 ]);
+
+                DB::table('hrm_employee_loan')->insert([
+                    'employee_id'   => $request->employee_id,
+                    'payroll_month' => $request->payment_month,
+                    'payroll_year'  => $request->payment_year,
+                    'loan_amount'        => 0,
+                    'status'             =>'Approved',
+                    'installment_amount'        => $request->advance_deduction,
+                    'total_installments'        => 0,
+                    'loan_date'  => $request->payment_date,
+                    'created_by'    => auth()->id(),
+                    'created_at'    => now(),
+                    'updated_at'    => now(),
+                ]);
+
+                if($staff->pending_amount==0){
+                 $staff->update([
+                    'worked_hours'   => 0,
+                    'others'         => 0,
+                    'deducted'       => 0,
+                    'total_salary'   => 0,
+                    'pending_amount' => 0,
+                    'loan'   => 0,
+                ]);
+
+                }
             }
 
         // Server side calculation (JS er upor bharosha na kore)

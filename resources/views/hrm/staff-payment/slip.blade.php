@@ -192,6 +192,9 @@
     $basic     = $payment->hours * $payment->hour_rate;
     $currency  = $staff->currency_code ?? 'AED';
     $fmt       = fn($v) => number_format((float) $v, 2, '.', ',');
+
+    $staff = \App\Models\Staff::find($payment->employee_id);
+   
 @endphp
 
 <div class="action-bar">
@@ -290,22 +293,22 @@
     </tr>
     <tr>
       <td>Advance Deduction</td>
-      <td class="num">{{ $currency }} {{ $fmt($payment->advance_deduction) }}</td>
+      <td class="num">{{ $currency }} {{ $staff->deducted }}</td>
     </tr>
     <tr class="total-deduction">
       <td>Total Deductions</td>
-      <td class="num">{{ $currency }} {{ $fmt($payment->advance_deduction) }}</td>
+      <td class="num">{{ $currency }} {{ $staff->deducted }}</td>
     </tr>
     <tr>
       <td>Remaining Advance Balance</td>
-      <td class="num">{{ $currency }} {{ $fmt($remainingAdvance) }}</td>
+      <td class="num">{{ $currency }} {{ $staff->loan }}</td>
     </tr>
   </table>
 
   <div class="section-header final">FINAL PAYABLE AMOUNT</div>
   <div class="final-box">
     <div class="flabel">Final Payable</div>
-    <div class="fvalue">{{ $currency }} {{ $fmt($payment->payment_amount) }}</div>
+    <div class="fvalue">{{ $currency }} {{ $staff->pending_amount }}</div>
   </div>
 
   <div class="remarks">

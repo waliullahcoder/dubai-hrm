@@ -159,7 +159,7 @@ class LoanController extends Controller
             ->where('status', 'Advance')
             ->where('employee_id', $staff->id)
             ->sum('payment_amount');
-
+    
         return response()->json([
             'id'               => $staff->id,
             'name'             => $staff->name,
@@ -168,7 +168,8 @@ class LoanController extends Controller
             'code'             => $staff->code,
             'prev_date'        => $last->loan_date ?? null,
             'prev_amount'      => $last->loan_amount ?? 0,
-            'prev_outstanding' => ($loanSum + $advPaid) - $recovered,
+            // 'prev_outstanding' => ($loanSum + $advPaid) - $recovered,
+            'prev_outstanding' => $loanSum - $recovered,
         ]);
     }
 
@@ -197,11 +198,11 @@ class LoanController extends Controller
 
              $staff = Staff::find($request->employee_id);
             if ($staff) {
-                  $total_loan_amount = DB::table('hrm_employee_loan')->where('employee_id',$request->employee_id)->sum('loan_amount') + $request->loan_amount;
-                $paid = $staff->deducted + $total_loan_amount;
+                //   $total_loan_amount = DB::table('hrm_employee_loan')->where('employee_id',$request->employee_id)->sum('loan_amount') + $request->loan_amount;
+                // $paid = $staff->deducted + $total_loan_amount;
 
                 $staff->update([
-                    'deducted'       => $paid
+                    'loan'       => $staff->loan + $request->loan_amount
                 ]);
             }
         }
@@ -211,8 +212,8 @@ class LoanController extends Controller
             'payroll_month' => $request->payroll_month,
             'payroll_year'  => $request->payroll_year,
             'loan_amount'        => $request->loan_amount,
-            'installment_amount'        => $request->installment_amount,
-            'total_installments'        => $total_instll_amount??0,
+            'installment_amount'        => 0,
+            'total_installments'        => 0,
             'loan_date'  => $request->loan_date,
             'remarks'       => $request->remarks,
             'status'        => $request->status,

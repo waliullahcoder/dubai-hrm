@@ -294,7 +294,7 @@
     </tr>
    
     <tr>
-      <td>Advance Loan</td>
+      <td>Paid Amount</td>
       <td class="num">{{$staff->currency_code}} {{ number_format((float) $staff->deducted, 2, '.', ',') }}</td>
     </tr>
     <tr>
@@ -303,19 +303,24 @@
     </tr>
     <tr class="total-deduction">
       <td>Total Deductions</td>
-      <td class="num">{{$staff->currency_code}} {{ number_format((float) 0, 2, '.', ',') }}</td>
+      <td class="num">{{$staff->currency_code}} {{ number_format((float) $staff->deducted, 2, '.', ',') }}</td>
     </tr>
      <tr>
-      <td>Advance Recovery</td>
+      <td>Paid Recovery</td>
       <td class="num">{{$staff->currency_code}} {{ number_format((float) $staff->deducted, 2, '.', ',') }}</td>
+    </tr>
+    <tr>
+      <td>Due Loan</td>
+      <td class="num">{{$staff->currency_code}} {{ number_format((float) $staff->loan, 2, '.', ',') }}</td>
     </tr>
   </table>
 
   <div class="section-header final">FINAL PAYABLE AMOUNT</div>
   <div class="final-box">
     <div class="flabel">Final Payable</div>
-    <div class="fvalue">{{$staff->currency_code}} {{ number_format((float) ($staff->total_salary-$staff->deducted), 2, '.', ',') }}</div>
+    <div class="fvalue">{{$staff->currency_code}} {{ number_format((float) ($staff->pending_amount), 2, '.', ',') }}</div>
   </div>
+  
 
   <div class="remarks">
     <strong>Remarks:</strong> {{$selectedmonth}}-{{$year}}

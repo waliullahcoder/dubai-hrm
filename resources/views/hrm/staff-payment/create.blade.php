@@ -5,17 +5,18 @@
     // Shob data staff table theke ashche
     $staffJson = $staffs->map(function ($s) {
         return [
-            'id'          => $s->id,
-            'name'        => $s->name,
-            'code'        => $s->employee_code ?? ('EMP-' . str_pad($s->id, 3, '0', STR_PAD_LEFT)),
-            'mobile'      => $s->mobile ?? $s->phone ?? '',
-            'department'  => $s->department ?? $s->address ?? '',
-            'photo'       => !empty($s->photo) ? asset('storage/' . $s->photo) : '',
-            'status'      => $s->status ?? 'Active',
-            'hours'       => round((float) ($s->worked_hours ?? 0), 2),      // staff.worked_hours
-            'rate'        => round((float) ($s->basic_salary ?? 0), 2),      // staff.basic_salary
-            'transport'   => round((float) ($s->others ?? 0), 2),            // staff.others
-            'outstanding' => round(max((float) ($s->deducted ?? 0), 0), 2),  // staff.deducted (previous deduction)
+            'id'         => $s->id,
+            'name'       => $s->name,
+            'code'       => $s->employee_code ?? ('EMP-' . str_pad($s->id, 3, '0', STR_PAD_LEFT)),
+            'mobile'     => $s->mobile ?? $s->phone ?? '',
+            'department' => $s->department ?? $s->address ?? '',
+            'photo'      => !empty($s->photo) ? asset('storage/' . $s->photo) : '',
+            'status'     => $s->status ?? 'Active',
+            'hours'      => round((float) ($s->worked_hours ?? 0), 2),      // staff.worked_hours
+            'rate'       => round((float) ($s->basic_salary ?? 0), 2),      // staff.basic_salary
+            'transport'  => round((float) ($s->others ?? 0), 2),            // staff.others
+            'loan'       => round(max((float) ($s->loan ?? 0), 0), 2),      // staff.loan
+            'pending'    => round(max((float) ($s->pending_amount ?? 0), 0), 2), // staff.pending_amount
         ];
     })->values();
 @endphp
@@ -159,23 +160,23 @@
             </div>
 
             <div class="sp-card">
-                <h6 class="sp-title mb-3"><i class="fas fa-coins text-warning"></i> Advance Deduction</h6>
+                <h6 class="sp-title mb-3"><i class="fas fa-coins text-warning"></i> Loan Deduction</h6>
                 <div class="row g-3 align-items-start">
                     <div class="col-md-4">
-                        <label class="form-label">Previous Deduction (AED)</label>
+                        <label class="form-label">Previous Loan (AED)</label>
                         <input type="text" id="outstanding" class="form-control" value="0.00" readonly>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Deduction Amount (AED)</label>
+                        <label class="form-label">Deduction Amount (AED) <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text"><i class="fas fa-wallet"></i></span>
-                            <input type="number" step="0.01" min="0" name="advance_deduction" id="deduction" class="form-control calc" value="0">
+                            <input type="number" step="0.01" min="0" name="advance_deduction" id="deduction" class="form-control calc" required>
                         </div>
                         <small id="dedWarn" class="text-danger d-none"></small>
                     </div>
                     <div class="col-md-4">
                         <div class="sp-remain">
-                            <small>Total Deduction (AED)</small>
+                            <small>Remaining Loan (AED)</small>
                             <strong id="remaining">0.00</strong>
                         </div>
                     </div>
@@ -216,6 +217,7 @@
                 <div class="row-item hl hl-net"><span><i class="fas fa-wallet"></i> Net Payable Amount (AED)</span><span id="sNet">0.00</span></div>
             </div>
             <input type="hidden" name="payment_amount" id="payment_amount" value="0">
+            <input type="hidden" name="loan_remaining" id="loan_remaining" value="0">
             <input type="hidden" name="status" value="Payment">
         </div>
     </div>
@@ -240,9 +242,11 @@
     const num = v => parseFloat(v) || 0;
     const fmt = v => v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
     let current = null;
+    let manualCalc = false;   // user hours/rate/transport edit korle true hobe
 
     function selectStaff(s) {
         current = s;
+        manualCalc = false;
         $('employee_id').value = s.id;
 
         // Employee card
@@ -257,10 +261,10 @@
             : '<div class="sp-ph" id="empPhoto"><i class="fas fa-user"></i></div>';
 
         // Auto populate (shob staff table theke)
-        $('hours').value       = s.hours;            // staff.worked_hours
-        $('hour_rate').value   = s.rate;             // staff.basic_salary
-        $('transport').value   = s.transport;        // staff.others
-        $('outstanding').value = fmt(s.outstanding); // staff.deducted (previous deduction)
+        $('hours').value       = s.hours;       // staff.worked_hours
+        $('hour_rate').value   = s.rate;        // staff.basic_salary
+        $('transport').value   = s.transport;   // staff.others
+        $('outstanding').value = fmt(s.loan);   // staff.loan
         $('deduction').value   = 0;
 
         $('searchName').value = s.name;
@@ -288,16 +292,24 @@
     function calc() {
         const hours = num($('hours').value), rate = num($('hour_rate').value);
         const transport = num($('transport').value);
-        const previous = current ? current.outstanding : 0;   // previous deduction
+        const loan = current ? current.loan : 0;               // staff.loan
+
+        // Basic shobsomoy hours x rate. Gross = Basic + Transport
         const basic = hours * rate, gross = basic + transport;
 
-        // Previous + notun deduction gross er beshi hote parbe na
-        const maxDed = Math.max(gross - previous, 0);
+        // Default Net base = staff.pending_amount. Hours/rate/transport edit korle gross diye calculate hobe
+        const usePending = !manualCalc && current && current.pending > 0;
+        const payBase = usePending ? current.pending : gross;
+
+        // Deduction loan er beshi ba gross er beshi hote parbe na
+        const maxDed = Math.max(Math.min(loan, payBase), 0);
         let ded = num($('deduction').value);
         let warn = '';
 
         if (ded > maxDed) {
-            warn = 'Total deduction cannot exceed gross salary (' + fmt(gross) + ')';
+            warn = ded > loan
+                ? 'Deduction cannot exceed loan (' + fmt(loan) + ')'
+                : 'Deduction cannot exceed payable amount (' + fmt(payBase) + ')';
             ded = maxDed;
             $('deduction').value = ded.toFixed(2);
         }
@@ -305,21 +317,24 @@
         $('dedWarn').textContent = warn;
         $('dedWarn').classList.toggle('d-none', !warn);
 
-        const totalDed = previous + ded;
-        const net = Math.max(gross - totalDed, 0);   // Gross - Total Deduction
+        const totalDed = ded;                          // shudhu ei bar er deduction
+        const net = Math.max(payBase - totalDed, 0);   // Net = (pending_amount / gross) - Deduction
+        const loanLeft = Math.max(loan - ded, 0);      // Remaining loan
 
         $('sHours').textContent = fmt(hours);
         $('sRate').textContent = fmt(rate);
         $('sBasic').textContent = fmt(basic);
         $('sTransport').textContent = fmt(transport);
         $('sGross').textContent = fmt(gross);
-        $('sDeduct').textContent = fmt(totalDed);    // summary te total deduction
+        $('sDeduct').textContent = fmt(totalDed);
         $('sNet').textContent = fmt(net);
-        $('remaining').textContent = fmt(totalDed);  // Total Deduction card
+        $('remaining').textContent = fmt(loanLeft);
         $('payment_amount').value = net.toFixed(2);
+        $('loan_remaining').value = loanLeft.toFixed(2);
     }
 
     document.querySelectorAll('.calc').forEach(el => el.addEventListener('input', calc));
+    ['hours', 'hour_rate', 'transport'].forEach(id => $(id).addEventListener('input', () => { manualCalc = true; calc(); }));
     $('searchName').addEventListener('input', () => search('searchName', 'resName', 'name'));
     $('searchMobile').addEventListener('input', () => search('searchMobile', 'resMobile', 'mobile'));
     $('btnName').onclick = () => search('searchName', 'resName', 'name');
@@ -331,7 +346,7 @@
     });
 
     $('btnClear').onclick = () => {
-        $('payForm').reset(); current = null; $('employee_id').value = '';
+        $('payForm').reset(); current = null; manualCalc = false; $('employee_id').value = '';
         $('empName').textContent = 'No employee selected';
         ['empCode', 'empMobile', 'empDept'].forEach(i => $(i).textContent = '-');
         $('empStatus').classList.add('d-none');
@@ -366,7 +381,9 @@
             + row('Basic Salary (AED)', $('sBasic').textContent)
             + row('Transport (AED)', $('sTransport').textContent)
             + row('Gross Salary (AED)', $('sGross').textContent)
+            + row('Previous Loan (AED)', $('outstanding').value)
             + row('Total Deduction (AED)', $('sDeduct').textContent)
+            + row('Remaining Loan (AED)', $('remaining').textContent)
             + '<tr class="t"><td>Net Payable (AED)</td><td style="text-align:right">' + $('sNet').textContent + '</td></tr>'
             + '</table><p>' + ($('remarks').value || '') + '</p></body></html>');
         w.document.close();
