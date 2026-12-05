@@ -152,6 +152,7 @@ class StaffPaymentController extends Controller
 
     public function store(Request $request)
     {
+       
         $request->validate([
             'payment_head_id'   => 'required',
             'employee_id'       => 'required',
@@ -174,7 +175,7 @@ class StaffPaymentController extends Controller
                     'worked_hours'   => $request->hours,
                     'others'         => $request->transport_amount,
                     'deducted'       => $paid,
-                    'total_salary'   => $request->gross_amount,
+                    'total_salary'   => $request->gross_amount+$request->extra_deduction,
                     'pending_amount' => $request->payment_amount,
                     'loan'   => $staff->loan - $request->advance_deduction,
                 ]);
@@ -218,7 +219,7 @@ class StaffPaymentController extends Controller
             ->value('o');
 
         $deduction = min((float) $request->advance_deduction, max($outstanding, 0), $gross);
-        $net       = $request->gross_amount;
+        $net       = $request->gross_amount+$request->extra_deduction;
 
         $id = DB::table('hrm_payments')->insertGetId([
             'payment_head_id'   => $request->payment_head_id,

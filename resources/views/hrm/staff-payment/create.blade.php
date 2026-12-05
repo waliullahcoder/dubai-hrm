@@ -1,3 +1,4 @@
+
 @extends('layouts.admin.app')
 
 @section('content')
@@ -12,11 +13,11 @@
             'department' => $s->department ?? $s->address ?? '',
             'photo'      => !empty($s->photo) ? asset('storage/' . $s->photo) : '',
             'status'     => $s->status ?? 'Active',
-            'hours'      => round((float) ($s->worked_hours ?? 0), 2),      // staff.worked_hours
-            'rate'       => round((float) ($s->basic_salary ?? 0), 2),      // staff.basic_salary
-            'transport'  => round((float) ($s->others ?? 0), 2),            // staff.others
-            'loan'       => round(max((float) ($s->loan ?? 0), 0), 2),      // staff.loan
-            'pending'    => round(max((float) ($s->pending_amount ?? 0), 0), 2), // staff.pending_amount
+            'hours'      => round((float) ($s->worked_hours ?? 0), 2),
+            'rate'       => round((float) ($s->basic_salary ?? 0), 2),
+            'transport'  => round((float) ($s->others ?? 0), 2),
+            'loan'       => round(max((float) ($s->loan ?? 0), 0), 2),
+            'pending'    => round(max((float) ($s->pending_amount ?? 0), 0), 2),
         ];
     })->values();
 @endphp
@@ -35,7 +36,7 @@
     .sp-wrap .input-group-text{background:var(--sp-soft);color:var(--sp-navy)}
     .sp-wrap .sp-remain{background:#fdeaea;border-radius:10px;padding:10px 14px;color:#c00}
     .sp-wrap .sp-remain strong{font-size:28px;display:block;line-height:1.1}
-    .sp-wrap .sp-sum .row-item{display:flex;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--sp-line)}
+    .sp-wrap .sp-sum .row-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid var(--sp-line);gap:10px}
     .sp-wrap .sp-sum .hl{border:0;border-radius:8px;margin:6px 0;font-weight:700;font-size:18px}
     .sp-wrap .hl-basic{background:#e8f0ff;color:var(--sp-blue)}
     .sp-wrap .hl-gross{background:#dff6e8;color:var(--sp-green)}
@@ -45,11 +46,13 @@
     .sp-wrap .sp-results div:hover{background:var(--sp-soft)}
     .sp-wrap .btn-save{background:var(--sp-green);color:#fff}
     .sp-wrap .btn-preview{background:var(--sp-blue);color:#fff}
+    .sp-wrap .extra-deduction-input{width:130px;text-align:right;font-weight:600}
 </style>
 
 <div class="sp-wrap">
 <form id="payForm" action="{{ route('admin.staff-payment.store') }}" method="POST">
     @csrf
+
     <input type="hidden" name="employee_id" id="employee_id">
     <input type="hidden" name="print" id="printFlag" value="0">
 
@@ -62,24 +65,31 @@
                 <small class="text-muted">Salary Management &rsaquo; Pay Salary</small>
             </div>
         </div>
+
         <div class="d-flex gap-3 flex-wrap">
             <div>
                 <label class="form-label mb-1">Payment Date</label>
                 <input type="date" name="payment_date" class="form-control" value="{{ date('Y-m-d') }}" required>
             </div>
+
             <div>
                 <label class="form-label mb-1">Salary Month</label>
                 <select name="payment_month" id="payment_month" class="form-select" required>
                     @for($i=1;$i<=12;$i++)
-                        <option value="{{ $i }}" {{ (int)date('n') === $i ? 'selected' : '' }}>{{ date('F', mktime(0,0,0,$i,1)) }}</option>
+                        <option value="{{ $i }}" {{ (int)date('n') === $i ? 'selected' : '' }}>
+                            {{ date('F', mktime(0,0,0,$i,1)) }}
+                        </option>
                     @endfor
                 </select>
             </div>
+
             <div>
                 <label class="form-label mb-1">Salary Year</label>
                 <select name="payment_year" id="payment_year" class="form-select" required>
                     @for($i=date('Y')-2;$i<=date('Y')+2;$i++)
-                        <option value="{{ $i }}" {{ date('Y') == $i ? 'selected' : '' }}>{{ $i }}</option>
+                        <option value="{{ $i }}" {{ date('Y') == $i ? 'selected' : '' }}>
+                            {{ $i }}
+                        </option>
                     @endfor
                 </select>
             </div>
@@ -94,21 +104,29 @@
                 <div class="input-group position-relative">
                     <span class="input-group-text"><i class="fas fa-user"></i></span>
                     <input type="text" id="searchName" class="form-control" placeholder="Enter employee name..." autocomplete="off">
-                    <button type="button" class="btn btn-primary" id="btnName"><i class="fas fa-search"></i></button>
+                    <button type="button" class="btn btn-primary" id="btnName">
+                        <i class="fas fa-search"></i>
+                    </button>
                     <div class="sp-results d-none" id="resName"></div>
                 </div>
             </div>
+
             <div class="col-lg-4">
                 <label class="form-label mb-1">Search by Mobile Number</label>
                 <div class="input-group position-relative">
                     <span class="input-group-text"><i class="fas fa-phone"></i></span>
                     <input type="text" id="searchMobile" class="form-control" placeholder="Enter mobile number..." autocomplete="off">
-                    <button type="button" class="btn btn-primary" id="btnMobile"><i class="fas fa-search"></i></button>
+                    <button type="button" class="btn btn-primary" id="btnMobile">
+                        <i class="fas fa-search"></i>
+                    </button>
                     <div class="sp-results d-none" id="resMobile"></div>
                 </div>
             </div>
+
             <div class="col-lg-3">
-                <a href="{{ route('admin.employee.create') }}" class="btn btn-primary w-100"><i class="fas fa-plus"></i> Add New Employee</a>
+                <a href="{{ route('admin.employee.create') }}" class="btn btn-primary w-100">
+                    <i class="fas fa-plus"></i> Add New Employee
+                </a>
             </div>
         </div>
     </div>
@@ -116,11 +134,13 @@
     {{-- Employee card --}}
     <div class="sp-emp mb-3">
         <div class="sp-ph" id="empPhoto"><i class="fas fa-user"></i></div>
+
         <div>
             <div class="d-flex align-items-center gap-3 mb-1">
                 <h5 class="sp-title" id="empName">No employee selected</h5>
                 <span class="sp-badge d-none" id="empStatus">Active</span>
             </div>
+
             <dl>
                 <dt>Emp. ID</dt><dd>: <span id="empCode">-</span></dd>
                 <dt>Mobile</dt><dd>: <span id="empMobile">-</span></dd>
@@ -142,6 +162,7 @@
                             <span class="input-group-text">hrs</span>
                         </div>
                     </div>
+
                     <div class="col-md-5">
                         <label class="form-label">Hourly Rate (AED) <span class="text-danger">*</span></label>
                         <div class="input-group">
@@ -149,6 +170,7 @@
                             <input type="number" step="0.01" min="0" name="hour_rate" id="hour_rate" class="form-control calc" required>
                         </div>
                     </div>
+
                     <div class="col-md-7">
                         <label class="form-label">Transport (AED)</label>
                         <div class="input-group">
@@ -160,12 +182,16 @@
             </div>
 
             <div class="sp-card">
-                <h6 class="sp-title mb-3"><i class="fas fa-coins text-warning"></i> Loan Deduction</h6>
+                <h6 class="sp-title mb-3">
+                    <i class="fas fa-coins text-warning"></i> Loan Deduction
+                </h6>
+
                 <div class="row g-3 align-items-start">
                     <div class="col-md-4">
                         <label class="form-label">Previous Loan (AED)</label>
                         <input type="text" id="outstanding" class="form-control" value="0.00" readonly>
                     </div>
+
                     <div class="col-md-4">
                         <label class="form-label">Deduction Amount (AED) <span class="text-danger">*</span></label>
                         <div class="input-group">
@@ -174,6 +200,7 @@
                         </div>
                         <small id="dedWarn" class="text-danger d-none"></small>
                     </div>
+
                     <div class="col-md-4">
                         <div class="sp-remain">
                             <small>Remaining Loan (AED)</small>
@@ -188,12 +215,13 @@
                     <div class="col-md-4">
                         <label class="form-label">Payment Head <span class="text-danger">*</span></label>
                         <select name="payment_head_id" class="form-select" required>
-                            <option value="313">313 - Transport Payment</option>
+                            <option value="312">312 - Salary Expenses</option>
                             @foreach($coas as $coa)
                                 <option value="{{ $coa->id }}">{{ $coa->id }} - {{ $coa->head_name }}</option>
                             @endforeach
                         </select>
                     </div>
+
                     <div class="col-md-8">
                         <label class="form-label">Remarks</label>
                         <div class="input-group">
@@ -208,16 +236,62 @@
         {{-- Right: summary --}}
         <div class="col-lg-5">
             <div class="sp-card sp-sum">
-                <div class="row-item"><span>Total Working Hours</span><span><span id="sHours">0.00</span> hrs</span></div>
-                <div class="row-item"><span>Hourly Rate (AED)</span><span id="sRate">0.00</span></div>
-                <div class="row-item hl hl-basic"><span>Basic Salary (AED)</span><span id="sBasic">0.00</span></div>
-                <div class="row-item"><span>Transport (AED)</span><span id="sTransport">0.00</span></div>
-                <div class="row-item hl hl-gross"><span>Gross Salary (AED)</span>
-                <span id="sGross">0.00</span></div>
-                <div class="row-item"><span>Total Deduction (AED)</span><span id="sDeduct">0.00</span></div>
-                <div class="row-item hl hl-net"><span><i class="fas fa-wallet"></i> Net Payable Amount (AED)</span><span id="sNet">0.00</span></div>
+                <div class="row-item">
+                    <span>Total Working Hours</span>
+                    <span><span id="sHours">0.00</span> hrs</span>
+                </div>
+
+                <div class="row-item">
+                    <span>Hourly Rate (AED)</span>
+                    <span id="sRate">0.00</span>
+                </div>
+
+                <div class="row-item hl hl-basic">
+                    <span>Basic Salary (AED)</span>
+                    <span id="sBasic">0.00</span>
+                </div>
+
+                <div class="row-item">
+                    <span>Transport (AED)</span>
+                    <span id="sTransport">0.00</span>
+                </div>
+
+                <div class="row-item hl hl-gross">
+                    <span>Gross Salary (AED)</span>
+                    <span id="sGross">0.00</span>
+                </div>
+
+                <div class="row-item">
+                    <span>Total Deduction (AED)</span>
+                    <span id="sDeduct">0.00</span>
+                </div>
+
+                {{-- Extra Deduction Pay --}}
+                <div class="row-item">
+                    <label for="extra_deduction" class="mb-0">
+                        Extra Deduction Pay (AED)
+                    </label>
+                    <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max="0"
+                        name="extra_deduction"
+                        id="extra_deduction"
+                        class="form-control form-control-sm extra-deduction-input"
+                        value="0.00"
+                    >
+                </div>
+
+                <small id="extraDedWarn" class="text-danger d-none px-2"></small>
+
+                <div class="row-item hl hl-net">
+                    <span><i class="fas fa-wallet"></i> Net Payable Amount (AED)</span>
+                    <span id="sNet">0.00</span>
+                </div>
             </div>
-             <input type="hidden" name="gross_amount" id="gross_amount" value="0">
+
+            <input type="hidden" name="gross_amount" id="gross_amount" value="0">
             <input type="hidden" name="payment_amount" id="payment_amount" value="0">
             <input type="hidden" name="loan_remaining" id="loan_remaining" value="0">
             <input type="hidden" name="status" value="Payment">
@@ -226,10 +300,21 @@
 
     {{-- Actions --}}
     <div class="sp-card d-flex flex-wrap justify-content-end gap-2">
-        <button type="button" class="btn btn-light border" id="btnClear"><i class="fas fa-trash"></i> Clear</button>
-        <button type="button" class="btn btn-preview" id="btnPreview"><i class="fas fa-eye"></i> Preview Slip</button>
-        <button type="submit" class="btn btn-save" id="btnSave"><i class="fas fa-save"></i> Save Payment</button>
-        <button type="button" class="btn btn-save" id="btnSavePrint"><i class="fas fa-print"></i> Save &amp; Print</button>
+        <button type="button" class="btn btn-light border" id="btnClear">
+            <i class="fas fa-trash"></i> Clear
+        </button>
+
+        <button type="button" class="btn btn-preview" id="btnPreview">
+            <i class="fas fa-eye"></i> Preview Slip
+        </button>
+
+        <button type="submit" class="btn btn-save" id="btnSave">
+            <i class="fas fa-save"></i> Save Payment
+        </button>
+
+        <button type="button" class="btn btn-save" id="btnSavePrint">
+            <i class="fas fa-print"></i> Save &amp; Print
+        </button>
     </div>
 </form>
 </div>
@@ -242,13 +327,18 @@
     const staffs = @json($staffJson);
     const $ = id => document.getElementById(id);
     const num = v => parseFloat(v) || 0;
-    const fmt = v => v.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const fmt = v => v.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
     let current = null;
-    let manualCalc = false;   // user hours/rate/transport edit korle true hobe
+    let manualCalc = false;
 
     function selectStaff(s) {
         current = s;
         manualCalc = false;
+
         $('employee_id').value = s.id;
 
         // Employee card
@@ -258,53 +348,71 @@
         $('empDept').textContent = s.department || '-';
         $('empStatus').textContent = s.status;
         $('empStatus').classList.remove('d-none');
+
         $('empPhoto').outerHTML = s.photo
             ? '<img id="empPhoto" src="' + s.photo + '" alt="">'
             : '<div class="sp-ph" id="empPhoto"><i class="fas fa-user"></i></div>';
 
-        // Auto populate (shob staff table theke)
-        $('hours').value       = s.hours;       // staff.worked_hours
-        $('hour_rate').value   = s.rate;        // staff.basic_salary
-        $('transport').value   = s.transport;   // staff.others
-        $('outstanding').value = fmt(s.loan);   // staff.loan
-        $('deduction').value   = 0;
+        // Auto populate
+        $('hours').value = s.hours;
+        $('hour_rate').value = s.rate;
+        $('transport').value = s.transport;
+        $('outstanding').value = fmt(s.loan);
+        $('deduction').value = 0;
+        $('extra_deduction').value = 0;
 
         $('searchName').value = s.name;
         $('searchMobile').value = s.mobile;
+
         $('resName').classList.add('d-none');
         $('resMobile').classList.add('d-none');
+
         calc();
     }
 
     function search(inputId, resId, field) {
         const q = $(inputId).value.trim().toLowerCase();
         const box = $(resId);
-        const list = staffs.filter(s => !q || String(s[field] || '').toLowerCase().includes(q)).slice(0, 15);
+
+        const list = staffs.filter(s =>
+            !q || String(s[field] || '').toLowerCase().includes(q)
+        ).slice(0, 15);
+
         box.innerHTML = '';
-        if (!list.length) { box.innerHTML = '<div class="text-muted">No employee found</div>'; }
+
+        if (!list.length) {
+            box.innerHTML = '<div class="text-muted">No employee found</div>';
+        }
+
         list.forEach(s => {
             const d = document.createElement('div');
             d.textContent = s.name + (s.mobile ? ' - ' + s.mobile : '');
             d.onclick = () => selectStaff(s);
             box.appendChild(d);
         });
+
         box.classList.remove('d-none');
     }
 
     function calc() {
-        const hours = num($('hours').value), rate = num($('hour_rate').value);
+        const hours = num($('hours').value);
+        const rate = num($('hour_rate').value);
         const transport = num($('transport').value);
-        const loan = current ? current.loan : 0;               // staff.loan
 
-        // Basic shobsomoy hours x rate. Gross = Basic + Transport
-        const basic = hours * rate, gross = basic + transport;
+        const loan = current ? current.loan : 0;
 
-        // Default Net base = staff.pending_amount. Hours/rate/transport edit korle gross diye calculate hobe
+        // Basic Salary and Gross Salary
+        const basic = hours * rate;
+        const gross = basic + transport;
+
+        // Default Net base = pending_amount
+        // Manual edit korle gross diye calculate hobe
         const usePending = !manualCalc && current && current.pending > 0;
         const payBase = usePending ? current.pending : gross;
 
-        // Deduction loan er beshi ba gross er beshi hote parbe na
+        // Loan deduction validation
         const maxDed = Math.max(Math.min(loan, payBase), 0);
+
         let ded = num($('deduction').value);
         let warn = '';
 
@@ -312,17 +420,44 @@
             warn = ded > loan
                 ? 'Deduction cannot exceed loan (' + fmt(loan) + ')'
                 : 'Deduction cannot exceed payable amount (' + fmt(payBase) + ')';
+
             ded = maxDed;
             $('deduction').value = ded.toFixed(2);
         }
+
         $('deduction').max = maxDed.toFixed(2);
         $('dedWarn').textContent = warn;
         $('dedWarn').classList.toggle('d-none', !warn);
 
-        const totalDed = ded;                          // shudhu ei bar er deduction
-        const net = Math.max(payBase - totalDed, 0);   // Net = (pending_amount / gross) - Deduction
-        const loanLeft = Math.max(loan - ded, 0);      // Remaining loan
+        // Remaining amount after loan deduction
+        const remainingPayable = Math.max(payBase - ded, 0);
 
+        // Extra Deduction Pay validation
+        let extraDed = num($('extra_deduction').value);
+        let extraWarn = '';
+
+        if (extraDed > remainingPayable) {
+            extraWarn = 'Extra Deduction Pay cannot exceed payable amount (' + fmt(remainingPayable) + ')';
+
+            extraDed = remainingPayable;
+            $('extra_deduction').value = extraDed.toFixed(2);
+        }
+
+        $('extra_deduction').max = remainingPayable.toFixed(2);
+
+        $('extraDedWarn').textContent = extraWarn;
+        $('extraDedWarn').classList.toggle('d-none', !extraWarn);
+
+        // Total deduction = Loan deduction + Extra Deduction Pay
+        const totalDed = ded + extraDed;
+
+        // Final Net Payable
+        const net = Math.max(payBase - totalDed, 0);
+
+        // Remaining loan only considers loan deduction
+        const loanLeft = Math.max(loan - ded, 0);
+
+        // Update summary
         $('sHours').textContent = fmt(hours);
         $('sRate').textContent = fmt(rate);
         $('sBasic').textContent = fmt(basic);
@@ -330,65 +465,159 @@
         $('sGross').textContent = fmt(gross);
         $('sDeduct').textContent = fmt(totalDed);
         $('sNet').textContent = fmt(net);
+
         $('remaining').textContent = fmt(loanLeft);
+
+        // Hidden fields
         $('payment_amount').value = net.toFixed(2);
         $('loan_remaining').value = loanLeft.toFixed(2);
         $('gross_amount').value = gross.toFixed(2);
     }
 
-    document.querySelectorAll('.calc').forEach(el => el.addEventListener('input', calc));
-    ['hours', 'hour_rate', 'transport'].forEach(id => $(id).addEventListener('input', () => { manualCalc = true; calc(); }));
-    $('searchName').addEventListener('input', () => search('searchName', 'resName', 'name'));
-    $('searchMobile').addEventListener('input', () => search('searchMobile', 'resMobile', 'mobile'));
-    $('btnName').onclick = () => search('searchName', 'resName', 'name');
-    $('btnMobile').onclick = () => search('searchMobile', 'resMobile', 'mobile');
+    // Calculation events
+    document.querySelectorAll('.calc').forEach(el => {
+        el.addEventListener('input', calc);
+    });
+
+    $('extra_deduction').addEventListener('input', calc);
+
+    ['hours', 'hour_rate', 'transport'].forEach(id => {
+        $(id).addEventListener('input', () => {
+            manualCalc = true;
+            calc();
+        });
+    });
+
+    // Search events
+    $('searchName').addEventListener('input', () => {
+        search('searchName', 'resName', 'name');
+    });
+
+    $('searchMobile').addEventListener('input', () => {
+        search('searchMobile', 'resMobile', 'mobile');
+    });
+
+    $('btnName').onclick = () => {
+        search('searchName', 'resName', 'name');
+    };
+
+    $('btnMobile').onclick = () => {
+        search('searchMobile', 'resMobile', 'mobile');
+    };
+
     document.addEventListener('click', e => {
         if (!e.target.closest('.position-relative')) {
-            $('resName').classList.add('d-none'); $('resMobile').classList.add('d-none');
+            $('resName').classList.add('d-none');
+            $('resMobile').classList.add('d-none');
         }
     });
 
+    // Clear form
     $('btnClear').onclick = () => {
-        $('payForm').reset(); current = null; manualCalc = false; $('employee_id').value = '';
+        $('payForm').reset();
+
+        current = null;
+        manualCalc = false;
+
+        $('employee_id').value = '';
+
         $('empName').textContent = 'No employee selected';
-        ['empCode', 'empMobile', 'empDept'].forEach(i => $(i).textContent = '-');
+
+        ['empCode', 'empMobile', 'empDept'].forEach(i => {
+            $(i).textContent = '-';
+        });
+
         $('empStatus').classList.add('d-none');
+
         $('outstanding').value = '0.00';
         $('dedWarn').classList.add('d-none');
+        $('extraDedWarn').classList.add('d-none');
+
         calc();
     };
 
+    // Validation
     function validate() {
-        if (!$('employee_id').value) { alert('Please search and select an employee first.'); return false; }
-        calc(); // submit er age abar clamp kore nei
+        if (!$('employee_id').value) {
+            alert('Please search and select an employee first.');
+            return false;
+        }
+
+        calc();
+
         return $('payForm').reportValidity();
     }
 
-    $('payForm').addEventListener('submit', e => { if (!validate()) e.preventDefault(); });
+    $('payForm').addEventListener('submit', e => {
+        if (!validate()) {
+            e.preventDefault();
+        }
+    });
+
+    // Save and Print
     $('btnSavePrint').onclick = () => {
         if (!validate()) return;
+
         $('printFlag').value = '1';
         $('payForm').submit();
     };
 
+    // Preview Slip
     $('btnPreview').onclick = () => {
-        if (!current) { alert('Please select an employee first.'); return; }
+        if (!current) {
+            alert('Please select an employee first.');
+            return;
+        }
+
+        calc();
+
         const month = $('payment_month').selectedOptions[0].text + ' ' + $('payment_year').value;
-        const row = (a, b) => '<tr><td>' + a + '</td><td style="text-align:right">' + b + '</td></tr>';
+
+        const row = (a, b) =>
+            '<tr><td>' + a + '</td><td style="text-align:right">' + b + '</td></tr>';
+
         const w = window.open('', '_blank', 'width=700,height=800');
-        w.document.write('<html><head><title>Salary Slip</title><style>body{font-family:Arial;padding:30px}table{width:100%;border-collapse:collapse}td{padding:8px;border-bottom:1px solid #ddd}h2{margin:0 0 4px}.t td{font-weight:bold;font-size:18px}</style></head><body>'
-            + '<h2>Salary Slip - ' + month + '</h2>'
-            + '<p>' + current.name + ' (' + current.code + ')<br>' + (current.department || '') + '</p><table>'
-            + row('Working Hours', $('sHours').textContent + ' hrs')
-            + row('Hourly Rate (AED)', $('sRate').textContent)
-            + row('Basic Salary (AED)', $('sBasic').textContent)
-            + row('Transport (AED)', $('sTransport').textContent)
-            + row('Gross Salary (AED)', $('sGross').textContent)
-            + row('Previous Loan (AED)', $('outstanding').value)
-            + row('Total Deduction (AED)', $('sDeduct').textContent)
-            + row('Remaining Loan (AED)', $('remaining').textContent)
-            + '<tr class="t"><td>Net Payable (AED)</td><td style="text-align:right">' + $('sNet').textContent + '</td></tr>'
-            + '</table><p>' + ($('remarks').value || '') + '</p></body></html>');
+
+        w.document.write(
+            '<html><head><title>Salary Slip</title>' +
+            '<style>' +
+            'body{font-family:Arial;padding:30px}' +
+            'table{width:100%;border-collapse:collapse}' +
+            'td{padding:8px;border-bottom:1px solid #ddd}' +
+            'h2{margin:0 0 4px}' +
+            '.t td{font-weight:bold;font-size:18px}' +
+            '</style></head><body>' +
+
+            '<h2>Salary Slip - ' + month + '</h2>' +
+
+            '<p>' + current.name + ' (' + current.code + ')<br>' +
+            (current.department || '') + '</p>' +
+
+            '<table>' +
+
+            row('Working Hours', $('sHours').textContent + ' hrs') +
+            row('Hourly Rate (AED)', $('sRate').textContent) +
+            row('Basic Salary (AED)', $('sBasic').textContent) +
+            row('Transport (AED)', $('sTransport').textContent) +
+            row('Gross Salary (AED)', $('sGross').textContent) +
+            row('Previous Loan (AED)', $('outstanding').value) +
+            row('Loan Deduction (AED)', fmt(num($('deduction').value))) +
+            row('Extra Deduction Pay (AED)', fmt(num($('extra_deduction').value))) +
+            row('Total Deduction (AED)', $('sDeduct').textContent) +
+            row('Remaining Loan (AED)', $('remaining').textContent) +
+
+            '<tr class="t">' +
+            '<td>Net Payable (AED)</td>' +
+            '<td style="text-align:right">' + $('sNet').textContent + '</td>' +
+            '</tr>' +
+
+            '</table>' +
+
+            '<p>' + ($('remarks').value || '') + '</p>' +
+
+            '</body></html>'
+        );
+
         w.document.close();
     };
 
