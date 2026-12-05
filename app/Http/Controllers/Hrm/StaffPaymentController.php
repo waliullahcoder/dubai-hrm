@@ -166,11 +166,24 @@ class StaffPaymentController extends Controller
             'remarks'           => 'nullable|string',
         ]);
 
+        $staff = Staff::find($request->employee_id);
         if($request->advance_deduction == 0){
-                    return redirect()->back()->withErrors('Ops! Payment Amount is 0 !');
+             $paid = $staff->deducted + $request->advance_deduction;
+
+                $staff->update([
+                    'worked_hours'   => $request->hours,
+                    'others'         => $request->transport_amount,
+                    'deducted'       => $paid,
+                    'total_salary'   => $paid + $request->payment_amount,
+                    'pending_amount' => $request->payment_amount,
+                    'loan'   => $staff->loan - $request->advance_deduction,
+                ]);
+            return redirect()
+            ->route('admin.staff-payment.index')
+            ->withSuccessMessage('Payment Updated successfully.');
+                    // return redirect()->back()->withErrors('Ops! Payment Amount is 0 !');
                 }
 
-          $staff = Staff::find($request->employee_id);
             if ($staff) {
 
                 $paid = $staff->deducted + $request->advance_deduction;
