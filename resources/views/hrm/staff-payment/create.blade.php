@@ -212,10 +212,12 @@
                 <div class="row-item"><span>Hourly Rate (AED)</span><span id="sRate">0.00</span></div>
                 <div class="row-item hl hl-basic"><span>Basic Salary (AED)</span><span id="sBasic">0.00</span></div>
                 <div class="row-item"><span>Transport (AED)</span><span id="sTransport">0.00</span></div>
-                <div class="row-item hl hl-gross"><span>Gross Salary (AED)</span><span id="sGross">0.00</span></div>
+                <div class="row-item hl hl-gross"><span>Gross Salary (AED)</span>
+                <span id="sGross">0.00</span></div>
                 <div class="row-item"><span>Total Deduction (AED)</span><span id="sDeduct">0.00</span></div>
                 <div class="row-item hl hl-net"><span><i class="fas fa-wallet"></i> Net Payable Amount (AED)</span><span id="sNet">0.00</span></div>
             </div>
+             <input type="hidden" name="gross_amount" id="gross_amount" value="0">
             <input type="hidden" name="payment_amount" id="payment_amount" value="0">
             <input type="hidden" name="loan_remaining" id="loan_remaining" value="0">
             <input type="hidden" name="status" value="Payment">
@@ -331,6 +333,7 @@
         $('remaining').textContent = fmt(loanLeft);
         $('payment_amount').value = net.toFixed(2);
         $('loan_remaining').value = loanLeft.toFixed(2);
+        $('gross_amount').value = gross.toFixed(2);
     }
 
     document.querySelectorAll('.calc').forEach(el => el.addEventListener('input', calc));

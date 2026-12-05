@@ -152,7 +152,6 @@ class StaffPaymentController extends Controller
 
     public function store(Request $request)
     {
-      
         $request->validate([
             'payment_head_id'   => 'required',
             'employee_id'       => 'required',
@@ -167,23 +166,6 @@ class StaffPaymentController extends Controller
         ]);
 
         $staff = Staff::find($request->employee_id);
-        if($request->advance_deduction == 0){
-             $paid = $staff->deducted + $request->advance_deduction;
-
-                $staff->update([
-                    'worked_hours'   => $request->hours,
-                    'others'         => $request->transport_amount,
-                    'deducted'       => $paid,
-                    'total_salary'   => $paid + $request->payment_amount,
-                    'pending_amount' => $request->payment_amount,
-                    'loan'   => $staff->loan - $request->advance_deduction,
-                ]);
-            return redirect()
-            ->route('admin.staff-payment.index')
-            ->withSuccessMessage('Payment Updated successfully.');
-                    // return redirect()->back()->withErrors('Ops! Payment Amount is 0 !');
-                }
-
             if ($staff) {
 
                 $paid = $staff->deducted + $request->advance_deduction;
@@ -192,12 +174,12 @@ class StaffPaymentController extends Controller
                     'worked_hours'   => $request->hours,
                     'others'         => $request->transport_amount,
                     'deducted'       => $paid,
-                    'total_salary'   => $paid + $request->payment_amount,
+                    'total_salary'   => $request->gross_amount,
                     'pending_amount' => $request->payment_amount,
                     'loan'   => $staff->loan - $request->advance_deduction,
                 ]);
-
-                DB::table('hrm_employee_loan')->insert([
+                  if($request->advance_deduction > 0){
+                   DB::table('hrm_employee_loan')->insert([
                     'employee_id'   => $request->employee_id,
                     'payroll_month' => $request->payment_month,
                     'payroll_year'  => $request->payment_year,
@@ -209,7 +191,8 @@ class StaffPaymentController extends Controller
                     'created_by'    => auth()->id(),
                     'created_at'    => now(),
                     'updated_at'    => now(),
-                ]);
+                    ]);
+                  }
 
                 if($staff->pending_amount==0){
                  $staff->update([
@@ -235,7 +218,7 @@ class StaffPaymentController extends Controller
             ->value('o');
 
         $deduction = min((float) $request->advance_deduction, max($outstanding, 0), $gross);
-        $net       = $gross - $deduction;
+        $net       = $request->gross_amount;
 
         $id = DB::table('hrm_payments')->insertGetId([
             'payment_head_id'   => $request->payment_head_id,
